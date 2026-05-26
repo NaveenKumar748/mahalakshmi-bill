@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahalakshmi Tiffin Center - Bill</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f0f0f0;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px;
+    min-height: 100vh;
+  }
+
+  .toolbar {
+    width: 380px;
+    margin-bottom: 14px;
+    display: flex;
+    gap: 10px;
+  }
+  .toolbar button {
+    flex: 1;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-print { background: #1a1a1a; color: #fff; }
+  .btn-reset { background: #fff; color: #333; border: 1.5px solid #ccc; }
+  .btn-print:hover { background: #333; }
+  .btn-reset:hover { background: #f5f5f5; }
+
+  .tip {
+    width: 380px;
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 12px;
+    font-family: sans-serif;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* ── Receipt ── */
+  .receipt {
+    width: 380px;
+    background: #fff;
+    color: #111;
+    padding: 22px 24px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.10);
+  }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 4px; }
+  .header .name    { font-size: 20px; font-weight: 900; letter-spacing: 3px; }
+  .header .sub     { font-size: 14px; font-weight: 700; margin-top: 1px; }
+  .header .address { font-size: 11px; color: #555; margin-top: 5px; line-height: 1.7; }
+  .header .owner   { font-size: 11px; color: #555; margin-top: 2px; }
+
+  .divider-dash  { border: none; border-top: 1px dashed #999; margin: 10px 0; }
+  .divider-solid { border: none; border-top: 2px solid #111; margin: 8px 0; }
+
+  .meta { font-size: 11px; color: #555; line-height: 1.7; }
+  .meta strong { color: #111; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    table-layout: fixed;
+  }
+  col.col-item   { width: 44%; }
+  col.col-qty    { width: 14%; }
+  col.col-rate   { width: 18%; }
+  col.col-amount { width: 24%; }
+
+  table th {
+    text-align: left;
+    font-weight: 700;
+    border-bottom: 1px solid #ccc;
+    padding: 2px 0 4px;
+  }
+  table th.center { text-align: center; }
+  table th.right  { text-align: right; }
+  table td { padding: 3px 0; vertical-align: top; }
+  table td.center { text-align: center; }
+  table td.right  { text-align: right; }
+
+  .item-name { font-weight: 700; font-size: 11px; }
+  .item-desc { font-size: 10px; color: #666; line-height: 1.5; margin-top: 1px; }
+
+  .totals { font-size: 11px; line-height: 1.8; }
+  .totals .row { display: flex; justify-content: space-between; }
+  .totals .row.grand { font-size: 15px; font-weight: 900; margin-top: 2px; }
+
+  .footer { text-align: center; font-size: 10px; color: #444; line-height: 1.8; margin-top: 2px; }
+
+  [contenteditable="true"] {
+    outline: none;
+    border-bottom: 1px dashed #bbb;
+    min-width: 10px;
+    display: inline-block;
+    cursor: text;
+  }
+  [contenteditable="true"]:hover,
+  [contenteditable="true"]:focus {
+    background: #fffbe6;
+    border-bottom: 1.5px solid #f0a500;
+    border-radius: 2px;
+  }
+
+  .calc-field {
+    border: none;
+    border-bottom: 1px dashed #bbb;
+    background: transparent;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #111;
+    text-align: center;
+    width: 100%;
+    cursor: text;
+    outline: none;
+    padding: 0;
+  }
+  .calc-field:hover, .calc-field:focus {
+    background: #fffbe6;
+    border-bottom: 1.5px solid #f0a500;
+    border-radius: 2px;
+  }
+  .calc-field.right { text-align: right; }
+
+  /* ── PRINT / PDF STYLES ── */
+  @media print {
+    @page {
+      /* Auto-size to content — no fixed A4 that leaves blank space */
+      size: 80mm auto;
+      margin: 6mm 4mm;
+    }
+
+    html {
+      background: #fff;
+    }
+
+    body {
+      background: #fff;
+      padding: 0;
+      margin: 0;
+      display: block;          /* remove flex so no centering offset */
+      min-height: unset;
+    }
+
+    .toolbar,
+    .tip {
+      display: none !important;
+    }
+
+    .receipt {
+      width: 100%;
+      max-width: 100%;
+      box-shadow: none;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* Kill all editable underlines / highlights */
+    [contenteditable="true"] {
+      border-bottom: none !important;
+      background: transparent !important;
+    }
+    .calc-field {
+      border-bottom: none !important;
+      background: transparent !important;
+    }
+
+    /* Make sure nothing overflows or breaks oddly */
+    * {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="btn-print" onclick="window.print()">🖨 Print / Save as PDF</button>
+  <button class="btn-reset" onclick="resetBill()">↺ Reset</button>
+</div>
+<p class="tip">💡 Edit Qty or Rate — Subtotal &amp; Total update automatically.</p>
+
+<div class="receipt" id="receipt">
+
+  <div class="header">
+    <div class="name" contenteditable="true">MAHALAKSHMI</div>
+    <div class="sub" contenteditable="true">TIFFIN CENTER</div>
+    <div class="address">
+      <span contenteditable="true">Opp. Railway Station, Erode</span><br>
+      Ph: <span contenteditable="true">97874 25703</span>
+    </div>
+    <div class="owner">Owner: <strong contenteditable="true">Rajasekar</strong></div>
+  </div>
+
+  <hr class="divider-dash">
+
+  <div class="meta">
+    Date: <strong contenteditable="true" id="bill-date"></strong>
+    &nbsp;&nbsp;
+    Time: <strong contenteditable="true" id="bill-time"></strong>
+  </div>
+
+  <hr class="divider-dash">
+
+  <table>
+    <colgroup>
+      <col class="col-item">
+      <col class="col-qty">
+      <col class="col-rate">
+      <col class="col-amount">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th class="center">Qty</th>
+        <th class="right">Rate</th>
+        <th class="right">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <div class="item-name" contenteditable="true">Breakfast Combo</div>
+          <div class="item-desc">
+            <span contenteditable="true">3 Chappathi + 2 Idiyappam<br>+ 1 Water Bottle</span>
+          </div>
+        </td>
+        <td class="center">
+          <input type="number" id="qty" class="calc-field" value="30" min="0">
+        </td>
+        <td class="right">
+          <input type="number" id="price-per" class="calc-field right" value="220" min="0" style="width:100%;">
+        </td>
+        <td class="right">
+          Rs.&nbsp;<span id="item-total">6,600</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr class="divider-dash">
+
+  <div class="totals">
+    <div class="row">
+      <span>Subtotal</span>
+      <span>Rs.<span id="subtotal">6,600.00</span></span>
+    </div>
+    <div class="row">
+      <span>Delivery Charge</span>
+      <span>Rs.<input type="number" id="delivery" class="calc-field right" value="200" min="0" style="width:52px;font-weight:400"></span>
+    </div>
+  </div>
+
+  <hr class="divider-solid">
+
+  <div class="totals">
+    <div class="row grand">
+      <span>TOTAL</span>
+      <span>Rs.<span id="grand-total">6,800</span></span>
+    </div>
+  </div>
+
+  <hr class="divider-dash">
+
+  <div class="footer">
+    <div contenteditable="true">Thank you for your visit!</div>
+    <div contenteditable="true">Serving happiness on every plate.</div>
+    <div contenteditable="true">Please visit again!</div>
+  </div>
+
+</div>
+
+<script>
+  var now = new Date();
+  document.getElementById('bill-date').textContent = now.toLocaleDateString('en-IN');
+  document.getElementById('bill-time').textContent = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+  function recalc() {
+    var price    = parseFloat(document.getElementById('price-per').value) || 0;
+    var qty      = parseFloat(document.getElementById('qty').value) || 0;
+    var delivery = parseFloat(document.getElementById('delivery').value) || 0;
+    var subtotal = price * qty;
+    var total    = subtotal + delivery;
+    document.getElementById('item-total').textContent  = subtotal.toLocaleString('en-IN');
+    document.getElementById('subtotal').textContent    = subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('grand-total').textContent = total.toLocaleString('en-IN');
+  }
+
+  document.getElementById('price-per').addEventListener('input', recalc);
+  document.getElementById('qty').addEventListener('input', recalc);
+  document.getElementById('delivery').addEventListener('input', recalc);
+
+  function resetBill() {
+    if (confirm('Reset all changes to original values?')) location.reload();
+  }
+</script>
+</body>
+</html>
